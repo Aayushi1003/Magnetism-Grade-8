@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Super Crane Magnet Mission</title>
+<meta name="claude:search" content="An interactive MYP Grade 8 science Criterion B (Inquiring and designing) task on electromagnets, set as a 30-minute junkyard-crane mission. Students switch on an animated crane magnet, sort variables by drag and drop, build a hypothesis, pick equipment and order a method. Each question shows its marks and a task-specific clarification, and the final report converts marks to a 0–8 achievement level.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful lab-game for 13-year-olds, but tidy enough for a teacher to mark from
+   IDEA: a junkyard crane mission board; each question is a "mission level"
+   PICTURE: an animated crane electromagnet that lifts paper clips when switched on
+   COLOUR and TYPE: magnet red + north-pole blue on white, spark yellow accent; Baloo 2 titles, Nunito body
+   LAYOUT: sticky mission bar (timer, score), stacked mission cards, report + rubric at the end */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12151c);--card:light-dark(#f4f6fa,#1c2130);--ink:light-dark(#1b1f2a,#eef1f7);--mute:light-dark(#5b6477,#a6afc2);--red:#e5383b;--blue:light-dark(#2563c9,#6ea2ff);--yel:#ffd43b;--ok:light-dark(#178a4c,#4fd08a);--line:light-dark(#dfe3ec,#2c3446);--tsc:light-dark(#fff7d6,#2c2712)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0 0 .4em;text-wrap:balance}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1100px;margin:0 auto}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);padding:8px 16px;font-weight:800}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.chip:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+textarea,input[type=text],select{width:100%;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.bar{position:sticky;top:0;z-index:20;background:var(--ink);color:var(--bg);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:8px max(5vw,16px)}
+.bar b{font-family:"Baloo 2";font-size:22px}.bar .sp{flex:1}
+.bar button{border-color:var(--bg);background:transparent;color:var(--bg);min-height:38px;padding:4px 12px}
+.prog{height:8px;flex:1 1 140px;max-width:260px;background:#ffffff33;border-radius:9px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--yel);transition:width .4s}
+.time.low{color:var(--yel)}
+body.student .tsc{display:none}
+</style>
+<div class="bar" role="region" aria-label="Mission status">
+  <b>🧲&#xFE0E; Magnet Mission</b>
+  <span>Time <b class="time" id="time">30:00</b></span>
+  <button id="tbtn" type="button">Start timer</button>
+  <div class="prog" aria-hidden="true"><i id="prog"></i></div>
+  <span id="pdone">0 / 4 levels</span>
+  <span class="sp"></span>
+  <button id="mode" type="button" aria-pressed="false">Student view (hide TSC)</button>
+</div>
+
+<style>
+.hero{background:linear-gradient(160deg,light-dark(#eaf1ff,#18213a),var(--bg) 70%)}
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:center}
+@media(max-width:760px){.hgrid{grid-template-columns:1fr}}
+.hero h1{font-size:clamp(34px,5.4vw,52px)}.hero h1 em{color:var(--red);font-style:normal}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.meta span{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-weight:700;font-size:14px}
+.crane{background:light-dark(#dbe7fb,#0f1626);border-radius:24px;overflow:hidden;aspect-ratio:5/4;position:relative}
+.crane svg{width:100%;height:100%;display:block}
+.clip{transition:transform .7s cubic-bezier(.3,1.6,.5,1)}
+.on .clip.up{transform:translate(var(--dx),var(--dy))}
+.field{opacity:0;transition:opacity .4s}.on .field{opacity:1;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.coil{transition:fill .3s}.on .coil{fill:#ff9f1c}
+.sw{position:absolute;left:16px;bottom:16px;background:var(--red);color:#fff;border-color:#fff}
+.name{max-width:360px}
+</style>
+<header class="band hero">
+ <div class="wrap hgrid">
+  <div>
+   <h1>Mission: build a <em>super crane magnet</em></h1>
+   <p>The junkyard crane in Magnet City is too weak! It keeps dropping scrap metal. The engineers think an <b>electromagnet</b> (a coil of wire around an iron nail with electricity flowing through it) could be made stronger. Your job is to <b>plan an experiment</b> to find out how.</p>
+   <div class="meta"><span>MYP Year 3 · Grade 8</span><span>Criterion B: Inquiring &amp; designing</span><span>30 minutes</span><span>20 marks → level /8</span></div>
+   <label class="name">Agent name<input type="text" id="sname" placeholder="Type your name" autocomplete="off"></label>
+   <p style="color:var(--mute);font-size:14px;margin-top:10px">Press the red switch on the crane to see an electromagnet in action, then start your mission below.</p>
+  </div>
+  <div class="crane" id="crane">
+   <svg viewBox="0 0 500 400" role="img" aria-label="A crane with an electromagnet over a pile of paper clips">
+    <defs><linearGradient id="arm" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffd43b"/><stop offset="1" stop-color="#e0a800"/></linearGradient>
+    <g id="pc"><rect x="-11" y="-5" width="22" height="10" rx="5" fill="none" stroke="#8b97ad" stroke-width="3"/><rect x="-6" y="-2" width="14" height="4" rx="2" fill="none" stroke="#8b97ad" stroke-width="2"/></g></defs>
+    <rect x="0" y="330" width="500" height="70" fill="#6b5b45"/><rect x="0" y="330" width="500" height="8" fill="#85745b"/>
+    <rect x="40" y="90" width="34" height="240" fill="url(#arm)" stroke="#a07800" stroke-width="2"/>
+    <g stroke="#a07800" stroke-width="3">
+     <path d="M40 120 74 150M40 160 74 190M40 200 74 230M40 240 74 270M40 280 74 310" />
+    </g>
+    <rect x="20" y="300" width="80" height="34" rx="6" fill="#e5383b"/><rect x="30" y="308" width="24" height="16" rx="3" fill="#cfe2ff"/>
+    <rect x="40" y="76" width="330" height="22" fill="url(#arm)" stroke="#a07800" stroke-width="2"/>
+    <line x1="330" y1="98" x2="330" y2="170" stroke="#333" stroke-width="3"/>
+    <g class="field" stroke="#2563c9" stroke-width="2" fill="none" stroke-dasharray="5 5">
+     <ellipse cx="330" cy="225" rx="62" ry="70"/><ellipse cx="330" cy="225" rx="92" ry="98"/>
+    </g>
+    <rect x="320" y="170" width="20" height="110" rx="3" fill="#7d8799"/>
+    <g class="coil" fill="#c46a1b">
+     <rect x="312" y="180" width="36" height="7" rx="3"/><rect x="312" y="192" width="36" height="7" rx="3"/><rect x="312" y="204" width="36" height="7" rx="3"/><rect x="312" y="216" width="36" height="7" rx="3"/><rect x="312" y="228" width="36" height="7" rx="3"/><rect x="312" y="240" width="36" height="7" rx="3"/><rect x="312" y="252" width="36" height="7" rx="3"/>
+    </g>
+    <path d="M314 183 C280 170 250 150 250 110" stroke="#c46a1b" stroke-width="3" fill="none"/>
+    <rect x="236" y="96" width="30" height="16" rx="3" fill="#222"/><text x="251" y="108" font-size="10" fill="#fff" text-anchor="middle" font-family="Nunito">+ −</text>
+    <g id="clips"></g>
+    <text x="250" y="380" font-size="16" fill="#fff" text-anchor="middle" font-family="Nunito" font-weight="800" id="clipcount">Clips lifted: 0</text>
+   </svg>
+   <button class="sw" id="sw" type="button" aria-pressed="false">Switch ON ⚡&#xFE0E;</button>
+  </div>
+ </div>
+</header>
+
+<style>
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:clamp(18px,3vw,32px);margin-bottom:26px}
+.lvl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;margin-bottom:6px}
+.lvl .tag{background:var(--red);color:#fff;font-weight:800;border-radius:99px;padding:2px 12px;font-size:14px}
+.lvl .mk{margin-left:auto;font-weight:800;color:var(--blue)}
+.card h2{font-size:clamp(26px,3.4vw,34px)}
+.q{margin:22px 0 8px;font-weight:800;font-size:17px}.q small{color:var(--mute);font-weight:600}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;border:2px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--bg);cursor:pointer}
+.opt input{width:22px;height:22px;flex:none;margin-top:2px}
+.opt:has(input:checked){border-color:var(--blue)}
+.fb{min-height:1.5em;font-weight:800;margin-top:8px}.fb.good{color:var(--ok)}.fb.bad{color:var(--red)}
+.tsc{margin-top:16px;background:var(--tsc);border:2px dashed #e0b400;border-radius:14px;padding:12px 16px;font-size:15px}
+.tsc summary{cursor:pointer;font-weight:800;min-height:28px}
+.tsc ul{margin:8px 0 0;padding-left:20px}.tsc li{margin:4px 0}
+.check{margin-top:14px}
+.warm{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.chip{border:2px solid var(--line);border-radius:14px;background:var(--bg);padding:10px;text-align:center;font-weight:700;cursor:pointer;min-height:56px;user-select:none}
+.chip.y{border-color:var(--ok);background:light-dark(#e3f7ec,#173626)}.chip.n{border-color:var(--red);background:light-dark(#fde8e8,#3a1a1c)}
+.sent{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:700;font-size:18px;background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:14px}
+.sent select{width:auto}
+.bank{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.bank button{min-height:36px;padding:2px 12px;border-width:1px;font-weight:600}
+</style>
+<main class="band" style="padding-top:clamp(28px,4vw,48px)">
+<div class="wrap">
+
+<section class="card" id="warm">
+ <div class="lvl"><span class="tag" style="background:var(--blue)">Warm-up</span><h2>Magnet or not?</h2><span class="mk">Not marked · 2 min</span></div>
+ <p>Tap each object to test it with a magnet. Green means it sticks, red means it doesn't. Which ones surprise you?</p>
+ <div class="warm" id="wgrid"></div>
+ <p class="fb" id="wfb"></p>
+</section>
+
+<section class="card" id="L1">
+ <div class="lvl"><span class="tag">Level 1</span><h2>Spot the research question</h2><span class="mk">3 marks · 5 min</span></div>
+ <p class="q">1a. The engineers want to make their electromagnet lift <b>more</b> scrap. Which is the best research question to test? <small>(1 mark)</small></p>
+ <div class="opts" id="q1"></div>
+ <p class="fb" id="q1fb"></p>
+ <p class="q">1b. In your own words, describe the problem the engineers have and what you will test to solve it. <small>(2 marks)</small></p>
+ <textarea id="q1b" rows="3" placeholder="The problem is… I will test whether…"></textarea>
+ <details class="tsc" open><summary>TSC: Task-specific clarification (teacher)</summary>
+  <ul>
+   <li><b>1a, 1 mark:</b> chooses B. It names the independent variable (number of coils) and the dependent variable (number of paper clips picked up).</li>
+   <li><b>1b, 1 mark (states/outlines):</b> says the crane's magnet is too weak, <i>or</i> says they will test the number of coils, but not both.</li>
+   <li><b>1b, 2 marks (describes):</b> links the weak crane to testing how the number of coils changes the strength of the electromagnet, measured by paper clips.</li>
+   <li>Strand i (describe a problem or question): 0–1 marks ≈ levels 1–2; 2 marks ≈ levels 3–6; 3 marks ≈ levels 7–8.</li>
+  </ul></details>
+</section>
+
+<section class="card" id="L2">
+ <div class="lvl"><span class="tag">Level 2</span><h2>Make your prediction</h2><span class="mk">5 marks · 6 min</span></div>
+ <p class="q">2a. Build your hypothesis. <small>(2 marks)</small></p>
+ <div class="sent">If the number of coils
+  <select id="h1" aria-label="Change in coils"><option value="">choose…</option><option value="inc">increases</option><option value="dec">decreases</option></select>
+  , then the number of paper clips picked up will
+  <select id="h2" aria-label="Change in paper clips"><option value="">choose…</option><option value="inc">increase</option><option value="dec">decrease</option><option value="same">stay the same</option></select>
+ </div>
+ <p class="fb" id="q2fb"></p>
+ <p class="q">2b. …<b>because</b> (use science to explain your prediction) <small>(3 marks)</small></p>
+ <p style="color:var(--mute);font-size:14px;margin:0">Word bank, tap to add:</p>
+ <div class="bank" id="bank"></div>
+ <textarea id="q2b" rows="3" placeholder="because…"></textarea>
+ <details class="tsc" open><summary>TSC: Task-specific clarification (teacher)</summary>
+  <ul>
+   <li><b>2a, 1 mark:</b> a complete, testable prediction (both boxes chosen).</li>
+   <li><b>2a, 2 marks:</b> a scientifically correct prediction: more coils → more clips (or fewer → fewer).</li>
+   <li><b>2b, 1 mark:</b> gives a reason, e.g. "the magnet gets stronger".</li>
+   <li><b>2b, 2 marks:</b> uses a science idea, e.g. "each coil adds to the magnetic field".</li>
+   <li><b>2b, 3 marks:</b> clearly explains the link: more turns of wire carrying current → stronger magnetic field around the iron nail → more paper clips attracted.</li>
+   <li>Strand ii (outline a testable hypothesis and explain it with scientific reasoning): 1–2 marks ≈ levels 1–2; 3 marks ≈ 3–4; 4 marks ≈ 5–6; 5 marks ≈ 7–8.</li>
+  </ul></details>
+</section>
+
+<style>
+.tray{display:flex;flex-wrap:wrap;gap:8px;min-height:64px;padding:10px;border:2px dashed var(--line);border-radius:14px;background:var(--bg)}
+.vc{border:2px solid var(--ink);border-radius:12px;padding:8px 12px;background:var(--bg);font-weight:700;cursor:grab;min-height:44px}
+.vc.sel{background:var(--yel);color:#1b1f2a}
+.bins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+@media(max-width:700px){.bins{grid-template-columns:1fr}}
+.bin{border:3px solid var(--line);border-radius:16px;padding:10px;min-height:150px;background:var(--bg);cursor:pointer}
+.bin h3{font-size:19px;margin-bottom:2px}.bin p{margin:0 0 8px;font-size:13px;color:var(--mute)}
+.bin.iv{border-color:var(--red)}.bin.dv{border-color:var(--blue)}.bin.cv{border-color:var(--ok)}
+.bin.over{background:light-dark(#fff8db,#2c2712)}
+.bin .tray{border:0;padding:0;min-height:40px}
+.rep{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.rep b{font-size:28px;font-family:"Baloo 2";width:2ch;text-align:center}
+.tbl{border-collapse:collapse;margin-top:10px;font-size:14px}.tbl td,.tbl th{border:1px solid var(--line);padding:4px 10px;text-align:center}
+</style>
+<section class="card" id="L3">
+ <div class="lvl"><span class="tag">Level 3</span><h2>Sort the variables</h2><span class="mk">6 marks · 8 min</span></div>
+ <p class="q">3a. Drag each card into the right box, or tap a card and then tap a box. One card is not a variable at all, so leave it in the tray! <small>(3 marks)</small></p>
+ <div class="tray" id="tray" aria-label="Variable cards"></div>
+ <div class="bins">
+  <div class="bin iv" data-bin="iv" tabindex="0"><h3>Independent (I change)</h3><p>What I change on purpose</p><div class="tray"></div></div>
+  <div class="bin dv" data-bin="dv" tabindex="0"><h3>Dependent (I measure)</h3><p>What I count or measure</p><div class="tray"></div></div>
+  <div class="bin cv" data-bin="cv" tabindex="0"><h3>Control (I keep the same)</h3><p>What stays fair</p><div class="tray"></div></div>
+ </div>
+ <p class="fb" id="q3fb"></p>
+ <p class="q">3b. How will you collect enough data? <small>(2 marks)</small></p>
+ <div class="opts" id="q3b"></div>
+ <div class="rep" style="margin-top:12px"><span>Repeats for each number of coils:</span><button type="button" id="rm" aria-label="Fewer repeats">−</button><b id="rv">1</b><button type="button" id="rp" aria-label="More repeats">+</button></div>
+ <div class="scroll"><table class="tbl" id="ptab"></table></div>
+ <p class="fb" id="q3bfb"></p>
+ <p class="q">3c. Describe exactly how you will measure the dependent variable. <small>(1 mark)</small></p>
+ <textarea id="q3c" rows="2" placeholder="I will…"></textarea>
+ <details class="tsc" open><summary>TSC: Task-specific clarification (teacher)</summary>
+  <ul>
+   <li><b>3a, 1 mark:</b> IV box holds only "number of coils".</li>
+   <li><b>3a, 1 mark:</b> DV box holds only "number of paper clips picked up".</li>
+   <li><b>3a, 1 mark:</b> at least 3 correct control variables in the CV box (battery voltage, size of nail, size of paper clips, type of wire) and the T-shirt card left out.</li>
+   <li><b>3b, 1 mark:</b> chooses a range of at least 5 values (10, 20, 30, 40, 50 coils).</li>
+   <li><b>3b, 1 mark:</b> chooses 3 or more repeats, so the data is <i>sufficient</i> and an average can be found.</li>
+   <li><b>3c, 1 mark:</b> describes how: e.g. "dip the nail into the same pile, lift it, and count the clips that stay stuck".</li>
+   <li>Strand iii (describe how to manipulate variables and how sufficient, relevant data will be collected): 1–2 marks ≈ levels 1–2; 3 marks ≈ 3–4; 4–5 marks ≈ 5–6; 6 marks ≈ 7–8.</li>
+  </ul></details>
+</section>
+
+<style>
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.eq{border:2px solid var(--line);border-radius:16px;background:var(--bg);padding:10px 8px;text-align:center;font-weight:700;font-size:14px;cursor:pointer}
+.eq svg{width:64px;height:48px;display:block;margin:0 auto 4px}
+.eq[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue) inset}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:8px;counter-reset:s}
+.steps li{display:flex;gap:10px;align-items:center;background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:8px 10px;counter-increment:s}
+.steps li::before{content:counter(s);font-family:"Baloo 2";font-size:22px;color:var(--red);width:1.4ch;flex:none}
+.steps li span{flex:1}.steps li button{min-height:40px;min-width:44px;padding:0}
+</style>
+<section class="card" id="L4">
+ <div class="lvl"><span class="tag">Level 4</span><h2>Design your crane-magnet lab</h2><span class="mk">6 marks · 9 min</span></div>
+ <p class="q">4a. Tap the equipment you need. Only take what you will use! <small>(2 marks)</small></p>
+ <div class="shelf" id="shelf"></div>
+ <p class="fb" id="q4afb"></p>
+ <p class="q">4b. Put the method steps in the right order using the arrows. <small>(2 marks)</small></p>
+ <ol class="steps" id="steps"></ol>
+ <p class="fb" id="q4bfb"></p>
+ <p class="q">4c. Choose the <b>two</b> best ways to keep this experiment safe. <small>(2 marks)</small></p>
+ <div class="opts" id="q4c"></div>
+ <p class="fb" id="q4cfb"></p>
+ <details class="tsc" open><summary>TSC: Task-specific clarification (teacher)</summary>
+  <ul>
+   <li><b>4a, 2 marks:</b> selects all 5 correct items (iron nail, insulated copper wire, battery, switch, paper clips) and nothing extra. <b>1 mark:</b> at least 4 correct with no more than 1 extra.</li>
+   <li><b>4b, 2 marks:</b> all 6 steps in a logical order (wrap → connect → switch on → lift and count → switch off and repeat → add coils). <b>1 mark:</b> at least 4 steps in the correct position.</li>
+   <li><b>4c, 1 mark each:</b> "switch off between trials (the wire gets hot)" and "use a low-voltage battery, never mains". Each wrong choice cancels one mark.</li>
+   <li>Strand iv (design a logical, complete and safe method with appropriate equipment): 1–2 marks ≈ levels 1–2; 3 marks ≈ 3–4; 4–5 marks ≈ 5–6; 6 marks ≈ 7–8.</li>
+  </ul></details>
+</section>
+
+<style>
+.report{background:var(--ink);color:var(--bg);border-radius:24px;padding:clamp(18px,3vw,34px)}
+.report h2{font-size:clamp(28px,4vw,40px)}
+.rgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px}
+@media(max-width:760px){.rgrid{grid-template-columns:1fr}}
+.rt{width:100%;border-collapse:collapse}.rt td,.rt th{padding:8px 6px;border-bottom:1px solid #ffffff2a;text-align:left}.rt td:last-child,.rt th:last-child{text-align:right;white-space:nowrap}
+.rt input{width:64px;padding:6px;text-align:right;background:transparent;border:2px solid #ffffff55;border-radius:10px;color:inherit}
+.big{font-family:"Baloo 2";font-size:clamp(64px,12vw,112px);line-height:1;color:var(--yel)}
+.report button{border-color:var(--bg);background:transparent;color:var(--bg)}
+.stars{font-size:34px;letter-spacing:4px;color:var(--yel)}
+.rub{width:100%;border-collapse:collapse;font-size:15px;margin-top:10px}.rub th,.rub td{border:1px solid var(--line);padding:8px 10px;vertical-align:top;text-align:left}.rub th{background:var(--card)}
+.rub tr.hit td{background:light-dark(#fff3bf,#3a3315)}
+.conv{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.conv span{border:2px solid var(--line);border-radius:10px;padding:4px 10px;font-weight:700;font-size:14px}.conv span.hit{border-color:var(--red);background:var(--red);color:#fff}
+</style>
+<style>
+.submit{text-align:center;background:linear-gradient(135deg,var(--red),#b5179e);color:#fff;border:0}
+.submit h2{color:#fff}.submit p{max-width:560px;margin:0 auto 14px}
+.submit button{background:#fff;color:#1b1f2a;border-color:#fff;font-size:20px;padding:12px 28px}
+.submit .fb{color:#fff}
+body.student .teach{display:none}
+body.locked .card:not(.submit){opacity:.7}
+#done{position:fixed;inset:0;z-index:50;background:#0b0f18cc;display:none;overflow:auto;padding:24px 12px}
+#done.show{display:block}
+.rc{max-width:880px;margin:0 auto;background:#fff;color:#1b1f2a;border-radius:22px;overflow:hidden}
+.rc-acts{display:flex;flex-wrap:wrap;gap:10px;padding:16px 24px;background:#f4f6fa;border-top:1px solid #dfe3ec}
+.rc-acts button{background:#fff;color:#1b1f2a;border-color:#1b1f2a}.rc-acts .pri{background:#e5383b;color:#fff;border-color:#e5383b}
+#mailst{padding:0 24px 16px;background:#f4f6fa;font-weight:700;margin:0}
+@media print{body>*:not(#done){display:none!important}#done{position:static;background:none;padding:0;display:block}.rc{border-radius:0}.rc-acts,#mailst{display:none}}
+</style>
+<section class="card submit" id="sub">
+ <h2>Ready, agent? Submit your mission!</h2>
+ <p>Check all four levels first. When you submit, your answers lock, you get your mission report to download, and a copy goes to your teacher.</p>
+ <button type="button" id="subbtn">🚀&#xFE0E; Submit mission</button>
+ <p class="fb" id="subfb"></p>
+</section>
+
+<section class="report teach" id="report">
+ <h2>Mission report</h2>
+ <div class="rgrid">
+  <div>
+   <table class="rt"><thead><tr><th>Question</th><th>Marks</th></tr></thead><tbody id="rbody"></tbody>
+   <tfoot><tr><th>Total</th><th id="rtot">0 / 20</th></tr></tfoot></table>
+   <p style="font-size:14px;opacity:.8">Auto-marked questions update as students work. The teacher types marks for the written answers (1b, 2b, 3c) using the TSC.</p>
+  </div>
+  <div style="text-align:center">
+   <div>Criterion B level</div>
+   <div class="big" id="lvl">0</div>
+   <div>out of 8</div>
+   <div class="stars" id="stars" aria-hidden="true"></div>
+   <p id="lvlmsg"></p>
+   <button type="button" id="copy">Copy report</button> <button type="button" id="reset">Reset for next student</button>
+   <p id="copied" style="font-size:14px;min-height:1.4em"></p>
+  </div>
+ </div>
+</section>
+
+<section style="margin-top:32px">
+ <h2 style="font-size:30px">Marks → level conversion</h2>
+ <div class="conv" id="conv"></div>
+ <h2 style="font-size:30px;margin-top:26px">Criterion B rubric (MYP Year 3)</h2>
+ <div class="scroll"><table class="rub stack" id="rub"><thead><tr><th>Level</th><th>The student is able to…</th></tr></thead><tbody></tbody></table></div>
+ <p style="color:var(--mute);font-size:14px">Descriptors adapted from the MYP Sciences Year 3 Criterion B strands (i problem/question, ii hypothesis, iii variables and data, iv method).</p>
+</section>
+
+</div>
+</main>
+
+<div id="done" role="dialog" aria-modal="true" aria-label="Mission report">
+ <div class="rc">
+  <div id="rcbody"></div>
+  <div class="rc-acts">
+   <button type="button" class="pri" id="dl">⬇&#xFE0E; Download report</button>
+   <button type="button" id="pr">Print / save as PDF</button>
+   <button type="button" id="resend" hidden>Send to teacher again</button>
+   <button type="button" id="close">Close</button>
+  </div>
+  <p id="mailst"></p>
+ </div>
+</div>
+
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S={};try{S=JSON.parse(localStorage.getItem('magnetMission')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('magnetMission',JSON.stringify(S))}catch(e){}};
+
+/* hero crane */
+const clipsG=$('#clips');let ch='';const pile=[];
+for(let i=0;i<16;i++){const x=260+((i*37)%140),y=318-(i%3)*9,r=(i*47)%180;pile.push([x,y]);const up=i<7;const dx=330-x+((i%3)-1)*10,dy=290+i*9-y;
+ch+=`<g class="clip ${up?'up':''}" style="--dx:${dx}px;--dy:${up?(290+(i%7)*7-y):0}px"><use href="#pc" transform="translate(${x} ${y}) rotate(${r})"/></g>`}
+clipsG.innerHTML=ch;
+const sw=$('#sw'),crane=$('#crane');
+sw.onclick=()=>{const on=crane.classList.toggle('on');sw.setAttribute('aria-pressed',on);sw.textContent=on?'Switch OFF':'Switch ON ⚡︎';$('#clipcount').textContent='Clips lifted: '+(on?7:0)};
+
+/* name */
+const nm=$('#sname');nm.value=S.name||'';nm.oninput=()=>{S.name=nm.value;save()};
+
+/* timer */
+let left=S.left??1800,tick=null;const tEl=$('#time'),tb=$('#tbtn');
+const showT=()=>{tEl.textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');tEl.classList.toggle('low',left<=300)};
+showT();
+tb.onclick=()=>{if(tick){clearInterval(tick);tick=null;tb.textContent='Resume timer';return}
+ tb.textContent='Pause timer';tick=setInterval(()=>{if(left>0){left--;S.left=left;save();showT()}if(left===0){clearInterval(tick);tick=null;tb.textContent='Time is up!';if(!S.submitted)submit(true)}},1000)};
+
+/* student/teacher mode */
+const md=$('#mode');const setMode=st=>{document.body.classList.toggle('student',st);md.setAttribute('aria-pressed',st);md.textContent=st?'Teacher view (show TSC)':'Student view (hide TSC)'};
+const TEACHER=location.hash==='#teacher';
+if(TEACHER){setMode(!!S.student);md.onclick=()=>{S.student=!document.body.classList.contains('student');setMode(S.student);save()}}
+else{setMode(true);md.hidden=true}
+
+/* warm-up */
+const W=[['Iron nail',1],['Steel paper clip',1],['Aluminium can',0],['Copper wire',0],['Plastic ruler',0],['Steel scissors',1],['Wooden pencil',0],['Gold ring',0]];
+S.w=S.w||[];
+const drawW=()=>{$('#wgrid').innerHTML=W.map((w,i)=>`<div class="chip ${S.w[i]?(w[1]?'y':'n'):''}" role="button" tabindex="0" data-i="${i}">${S.w[i]?(w[1]?'🧲︎ ':'✗ '):''}${w[0]}</div>`).join('');
+ const n=S.w.filter(Boolean).length;$('#wfb').textContent=n===W.length?'Nice! Only iron and steel stick. Aluminium, copper and gold are metals but are NOT magnetic.':n?`${n} of ${W.length} tested`:''};
+$('#wgrid').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;S.w[c.dataset.i]=1;save();drawW()};
+$('#wgrid').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.target.click()}};
+drawW();
+
+/* generic radio */
+const radios=(el,name,opts)=>{$(el).innerHTML=opts.map((o,i)=>`<label class="opt"><input type="radio" name="${name}" value="${i}" ${S[name]==i?'checked':''}><span><b>${'ABCD'[i]}.</b> ${o}</span></label>`).join('');
+ $(el).onchange=e=>{S[name]=+e.target.value;save();score()}};
+
+/* Q1 */
+radios('#q1','q1',['Are magnets cool?','How does the number of coils of wire on an electromagnet affect the number of paper clips it can pick up?','What is a magnet made of?','Magnets attract iron.']);
+const ta=(id)=>{const t=$(id);t.value=S[id]||'';t.oninput=()=>{S[id]=t.value;save();score()}};
+ta('#q1b');ta('#q2b');ta('#q3c');
+
+/* Q2 */
+['#h1','#h2'].forEach(id=>{const s=$(id);s.value=S[id]||'';s.onchange=()=>{S[id]=s.value;save();score()}});
+const words=['magnetic field','current','stronger','more coils','iron nail','attract','turns of wire'];
+$('#bank').innerHTML=words.map(w=>`<button type="button">${w}</button>`).join('');
+$('#bank').onclick=e=>{if(e.target.tagName!=='BUTTON')return;const t=$('#q2b');t.value=(t.value+(t.value&&!t.value.endsWith(' ')?' ':'')+e.target.textContent+' ');t.dispatchEvent(new Event('input'));t.focus()};
+
+/* Q3 variables */
+const V=[['coils','Number of coils of wire','iv'],['clips','Number of paper clips picked up','dv'],['volt','Battery voltage','cv'],['nail','Size of the iron nail','cv'],['size','Size of the paper clips','cv'],['wire','Type of wire','cv'],['shirt','Colour of my T-shirt','x']];
+S.v=S.v||{};
+const drawV=()=>{const card=v=>`<button type="button" class="vc ${sel===v[0]?'sel':''}" draggable="true" data-v="${v[0]}">${v[1]}</button>`;
+ $('#tray').innerHTML=V.filter(v=>!S.v[v[0]]).map(card).join('')||'<span style="color:var(--mute)">Tray empty</span>';
+ $$('.bin').forEach(b=>b.querySelector('.tray').innerHTML=V.filter(v=>S.v[v[0]]===b.dataset.bin).map(card).join(''))};
+let sel=null;
+const place=(v,bin)=>{if(bin)S.v[v]=bin;else delete S.v[v];sel=null;save();drawV();score()};
+document.addEventListener('click',e=>{const c=e.target.closest('.vc');if(c){e.stopPropagation();if(c.closest('.bin')&&sel===c.dataset.v){place(sel,null);return}sel=sel===c.dataset.v?null:c.dataset.v;drawV();return}
+ const b=e.target.closest('.bin');if(b&&sel)place(sel,b.dataset.bin);else if(e.target.closest('#tray')&&sel)place(sel,null)},true);
+document.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('.vc');if(c)e.dataTransfer.setData('text',c.dataset.v)});
+const dz=[...$$('.bin'),$('#tray')];
+dz.forEach(z=>{z.ondragover=e=>{e.preventDefault();z.classList.add('over')};z.ondragleave=()=>z.classList.remove('over');
+ z.ondrop=e=>{e.preventDefault();z.classList.remove('over');const v=e.dataTransfer.getData('text');if(v)place(v,z.dataset.bin||null)}});
+$$('.bin').forEach(b=>b.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&sel){e.preventDefault();place(sel,b.dataset.bin)}});
+drawV();
+
+/* Q3b */
+const RANGES=[[10],[10,20],[10,20,30,40,50]];
+radios('#q3b','q3b',['Test only 10 coils','Test 10 and 20 coils','Test 10, 20, 30, 40 and 50 coils']);
+S.rep=S.rep||1;
+const drawTab=()=>{$('#rv').textContent=S.rep;const r=RANGES[S.q3b??2];
+ $('#ptab').innerHTML=`<tr><th>Coils</th>${Array.from({length:S.rep},(_,i)=>`<th>Trial ${i+1}</th>`).join('')}${S.rep>1?'<th>Average</th>':''}</tr>`+r.map(c=>`<tr><td>${c}</td>${'<td></td>'.repeat(S.rep+(S.rep>1?1:0))}</tr>`).join('')};
+$('#rm').onclick=()=>{S.rep=Math.max(1,S.rep-1);save();drawTab();score()};$('#rp').onclick=()=>{S.rep=Math.min(5,S.rep+1);save();drawTab();score()};
+$('#q3b').addEventListener('change',drawTab);drawTab();
+
+/* Q4a equipment */
+const ICON={nail:'<rect x="8" y="21" width="46" height="6" rx="2" fill="#7d8799"/><rect x="4" y="17" width="6" height="14" rx="2" fill="#5b6477"/><path d="M54 21 62 24 54 27Z" fill="#7d8799"/>',
+wire:'<path d="M6 30C16 6 24 42 34 18S50 40 58 16" stroke="#c46a1b" stroke-width="4" fill="none"/>',
+bat:'<rect x="10" y="14" width="40" height="22" rx="4" fill="#e5383b"/><rect x="50" y="20" width="5" height="10" fill="#333"/><text x="30" y="30" font-size="11" fill="#fff" text-anchor="middle" font-weight="800">1.5V</text>',
+sw:'<rect x="8" y="30" width="48" height="8" rx="3" fill="#555"/><circle cx="16" cy="30" r="4" fill="#333"/><circle cx="48" cy="30" r="4" fill="#333"/><path d="M16 30 44 14" stroke="#333" stroke-width="4"/>',
+clip:'<rect x="14" y="16" width="36" height="16" rx="8" fill="none" stroke="#8b97ad" stroke-width="4"/><rect x="22" y="21" width="22" height="6" rx="3" fill="none" stroke="#8b97ad" stroke-width="3"/>',
+wood:'<rect x="6" y="20" width="52" height="9" rx="3" fill="#b07a45"/>',
+straw:'<rect x="6" y="21" width="52" height="7" rx="3" fill="#ff6fa5"/><path d="M12 21v7M22 21v7M32 21v7M42 21v7" stroke="#fff" stroke-width="2"/>',
+therm:'<rect x="28" y="4" width="8" height="34" rx="4" fill="#ddd" stroke="#999"/><circle cx="32" cy="40" r="6" fill="#e5383b"/>',
+band:'<ellipse cx="32" cy="24" rx="22" ry="10" fill="none" stroke="#f4a259" stroke-width="4"/>'};
+const EQ=[['nail','Iron nail',1],['wire','Insulated copper wire',1],['wood','Wooden stick',0],['bat','Battery (1.5 V cells)',1],['straw','Plastic straw',0],['sw','Switch',1],['therm','Thermometer',0],['clip','Box of paper clips',1],['band','Rubber band',0]];
+S.eq=S.eq||{};
+const drawEq=()=>{$('#shelf').innerHTML=EQ.map(q=>`<button type="button" class="eq" data-q="${q[0]}" aria-pressed="${!!S.eq[q[0]]}"><svg viewBox="0 0 64 48" aria-hidden="true">${ICON[q[0]]}</svg>${q[1]}</button>`).join('')};
+$('#shelf').onclick=e=>{const b=e.target.closest('.eq');if(!b)return;S.eq[b.dataset.q]=!S.eq[b.dataset.q];save();drawEq();score()};drawEq();
+
+/* Q4b steps */
+const STEPS=['Wrap 10 coils of insulated wire around the iron nail.','Connect the ends of the wire to the battery through the switch.','Switch on and touch the tip of the nail into the pile of paper clips.','Lift the nail and count how many paper clips stay stuck.','Switch off, let the wire cool, and repeat 3 times.','Add 10 more coils and repeat for 20, 30, 40 and 50 coils.'];
+S.ord=S.ord||[3,0,5,2,4,1];
+const drawSt=()=>{$('#steps').innerHTML=S.ord.map((s,i)=>`<li><span>${STEPS[s]}</span><button type="button" data-m="-1" data-i="${i}" aria-label="Move up" ${i?'':'disabled'}>▲</button><button type="button" data-m="1" data-i="${i}" aria-label="Move down" ${i<5?'':'disabled'}>▼</button></li>`).join('')};
+$('#steps').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,j=i+ +b.dataset.m;[S.ord[i],S.ord[j]]=[S.ord[j],S.ord[i]];save();drawSt();score();$('#steps').querySelectorAll('li')[j].querySelector(`button[data-m="${b.dataset.m}"]`)?.focus()};
+drawSt();
+
+/* Q4c safety */
+const SAFE=[['Switch off between trials so the wire does not get too hot.',1],['Wear swimming goggles.',0],['Use a low-voltage battery, never mains electricity from the wall socket.',1],['Hold the magnet near a computer to test it.',0],['Leave the circuit switched on the whole time.',0]];
+S.safe=S.safe||[];
+$('#q4c').innerHTML=SAFE.map((s,i)=>`<label class="opt"><input type="checkbox" value="${i}" ${S.safe.includes(i)?'checked':''}><span>${s[0]}</span></label>`).join('');
+$('#q4c').onchange=e=>{const i=+e.target.value;if(e.target.checked){if(S.safe.length>=2){e.target.checked=false;$('#q4cfb').textContent='Only two! Untick one first.';$('#q4cfb').className='fb bad';return}S.safe.push(i)}else S.safe=S.safe.filter(x=>x!==i);save();score()};
+
+/* scoring */
+S.t=S.t||{};
+const fb=(id,ok,msg)=>{const f=$(id);f.textContent=msg;f.className='fb '+(ok?'good':msg?'bad':'')};
+const conv=m=>m<=0?0:m<=2?1:m<=5?2:m<=7?3:m<=10?4:m<=12?5:m<=15?6:m<=17?7:8;
+const BANDS=[[0,'0'],[1,'1–2'],[2,'3–5'],[3,'6–7'],[4,'8–10'],[5,'11–12'],[6,'13–15'],[7,'16–17'],[8,'18–20']];
+const RUB=[[0,'Does not reach a standard described by any of the descriptors below.'],
+['1–2','States a problem or question to be tested; states a testable prediction; states the variables; designs a method, with limited success.'],
+['3–4','Outlines a problem or question to be tested; outlines a testable prediction; outlines how to manipulate the variables and states how relevant data will be collected; designs a safe method, selecting materials and equipment.'],
+['5–6','Describes a problem or question to be tested; outlines a testable hypothesis and explains it using scientific reasoning; describes how to manipulate the variables and outlines how sufficient, relevant data will be collected; designs a complete and safe method, selecting appropriate materials and equipment.'],
+['7–8','Describes a problem or question to be tested; outlines and explains a testable hypothesis using correct scientific reasoning; describes how to manipulate the variables and describes how sufficient, relevant data will be collected; designs a logical, complete and safe method, selecting appropriate materials and equipment.']];
+$('#rub tbody').innerHTML=RUB.map((r,i)=>`<tr data-r="${i}"><td><b>${r[0]}</b></td><td>${r[1]}</td></tr>`).join('');
+$('#conv').innerHTML=BANDS.map(b=>`<span data-l="${b[0]}">${b[1]} marks → ${b[0]}</span>`).join('');
+const T=[['t1b','1b Problem described',2],['t2b','2b Scientific reasoning',3],['t3c','3c Measuring the DV',1]];
+
+function score(){
+ const a={};
+ a.q1=S.q1===1?1:0; fb('#q1fb',a.q1,S.q1==null?'':a.q1?'Correct! It names what you change and what you measure.':'Not quite. A good question names what you change AND what you measure.');
+ const h1=S['#h1'],h2=S['#h2'];a.q2=!h1||!h2?0:((h1===h2)?2:1);
+ fb('#q2fb',a.q2===2,!h1||!h2?'':a.q2===2?'Great prediction! Now explain WHY below.':'That is testable, but think again: what do more coils do to a magnet?');
+ const inB=b=>V.filter(v=>S.v[v[0]]===b).map(v=>v[0]);
+ const iv=inB('iv'),dv=inB('dv'),cv=inB('cv');
+ const ivm=iv.length===1&&iv[0]==='coils'?1:0,dvm=dv.length===1&&dv[0]==='clips'?1:0,cvm=(cv.filter(x=>V.find(v=>v[0]===x)[2]==='cv').length>=3&&cv.length===cv.filter(x=>x!=='shirt'&&V.find(v=>v[0]===x)[2]==='cv').length)?1:0;
+ a.q3a=ivm+dvm+cvm; const placed=Object.keys(S.v).length;
+ fb('#q3fb',a.q3a===3,placed?`${a.q3a} / 3 boxes sorted correctly${a.q3a===3?' 🎉︎':''}`:'');
+ a.q3b=(S.q3b===2?1:0)+(S.rep>=3?1:0);
+ fb('#q3bfb',a.q3b===2,S.q3b==null?'':a.q3b===2?'Plenty of data, and repeats let you find an average!':S.rep<3?'Tip: one try could be a fluke. How many repeats make it reliable?':'Tip: more values give you a better pattern.');
+ const sel=EQ.filter(q=>S.eq[q[0]]),c=sel.filter(q=>q[2]).length,w=sel.length-c;
+ a.q4a=c===5&&w===0?2:(c>=4&&w<=1?1:0); fb('#q4afb',a.q4a===2,sel.length?`${sel.length} items picked`+(a.q4a===2?': perfect kit!':''):'');
+ const pos=S.ord.filter((s,i)=>s===i).length; a.q4b=pos===6?2:pos>=4?1:0;
+ fb('#q4bfb',a.q4b===2,a.q4b===2?'Logical method, nice work!':`${pos} of 6 steps in the right place`);
+ const sc=S.safe.filter(i=>SAFE[i][1]).length,sw=S.safe.length-sc;a.q4c=Math.max(0,sc-sw);
+ if(S.safe.length)fb('#q4cfb',a.q4c===2,a.q4c===2?'Safe scientist! ⚡︎':'Think: what can get hot, and what kind of electricity is safe?');
+ const rows=[['1a Research question',a.q1,1],['t1b'],['2a Hypothesis',a.q2,2],['t2b'],['3a Variables sorted',a.q3a,3],['3b Sufficient data',a.q3b,2],['t3c'],['4a Equipment',a.q4a,2],['4b Method order',a.q4b,2],['4c Safety',a.q4c,2]];
+ let tot=0;
+ const html=rows.map(r=>{if(r.length===1){const t=T.find(x=>x[0]===r[0]);const v=Math.min(t[2],Math.max(0,+S.t[t[0]]||0));tot+=v;return `<tr><td>${t[1]} <small>(teacher)</small></td><td><input type="number" min="0" max="${t[2]}" data-t="${t[0]}" value="${S.t[t[0]]??''}" aria-label="${t[1]} marks"> / ${t[2]}</td></tr>`}
+  tot+=r[1];return `<tr><td>${r[0]}</td><td>${r[1]} / ${r[2]}</td></tr>`}).join('');
+ const rb=$('#rbody');if(!rb.contains(document.activeElement))rb.innerHTML=html;
+ $('#rtot').textContent=tot+' / 20';const L=conv(tot);$('#lvl').textContent=L;
+ $('#stars').textContent='★'.repeat(L)+'☆'.repeat(8-L);
+ $('#lvlmsg').textContent=['Mission not started yet.','Getting started. Keep going, agent!','Good start. Add more detail.','Solid planning!','Solid planning!','Strong scientist!','Strong scientist!','Super crane engineer!','Super crane engineer!'][L];
+ $$('#conv span').forEach(s=>s.classList.toggle('hit',+s.dataset.l===L));
+ $$('#rub tr[data-r]').forEach(r=>r.classList.toggle('hit',+r.dataset.r===Math.ceil(L/2)));
+ const done=[S.q1!=null&&(S['#q1b']||'').trim(),h1&&h2&&(S['#q2b']||'').trim(),placed>=6&&S.q3b!=null&&(S['#q3c']||'').trim(),sel.length&&S.safe.length===2].filter(Boolean).length;
+ $('#prog').style.width=done*25+'%';$('#pdone').textContent=done+' / 4 levels';
+ S._tot=tot;S._rows=rows;
+}
+$('#rbody').addEventListener('input',e=>{const t=e.target.dataset.t;if(!t)return;S.t[t]=e.target.value;save();score()});
+$('#rbody').addEventListener('focusout',()=>setTimeout(score,0));
+score();
+
+/* ---------- submission, report, email ---------- */
+const TEACHER_EMAIL='aayushishah6892@gmail.com';
+const STRANDS=[['i','Problem or question'],['ii','Hypothesis'],['iii','Variables and data'],['iv','Method and safety']];
+function collect(){
+ score();
+ const sel=EQ.filter(q=>S.eq[q[0]]).map(q=>q[1]);
+ const inB=b=>V.filter(v=>S.v[v[0]]===b).map(v=>v[1]).join(', ')||'(empty)';
+ const r=Object.fromEntries(S._rows.filter(x=>x.length>1).map(x=>[x[0],x[1]]));
+ const A=(k,d)=>(S[k]||'').trim()||d;
+ return [
+  {q:'1a',s:'i',t:'Best research question',ans:S.q1!=null?['Are magnets cool?','How does the number of coils of wire on an electromagnet affect the number of paper clips it can pick up?','What is a magnet made of?','Magnets attract iron.'][S.q1]:'(not answered)',m:r['1a Research question'],max:1,fb:r['1a Research question']?'Correct: names the IV and DV.':'A good question names what you change and what you measure.'},
+  {q:'1b',s:'i',t:'Describe the problem',ans:A('#q1b','(blank)'),m:null,max:2},
+  {q:'2a',s:'ii',t:'Hypothesis',ans:S['#h1']&&S['#h2']?`If the number of coils ${S['#h1']==='inc'?'increases':'decreases'}, the number of paper clips will ${{inc:'increase',dec:'decrease',same:'stay the same'}[S['#h2']]}.`:'(incomplete)',m:r['2a Hypothesis'],max:2,fb:r['2a Hypothesis']===2?'Scientifically correct and testable.':r['2a Hypothesis']?'Testable, but the direction is not what science predicts.':'Prediction not completed.'},
+  {q:'2b',s:'ii',t:'Scientific reasoning',ans:'because '+A('#q2b','(blank)'),m:null,max:3},
+  {q:'3a',s:'iii',t:'Variables sorted',ans:`IV: ${inB('iv')} | DV: ${inB('dv')} | CV: ${inB('cv')}`,m:r['3a Variables sorted'],max:3,fb:r['3a Variables sorted']===3?'All variables sorted correctly.':'Check which variable you change, measure and keep the same.'},
+  {q:'3b',s:'iii',t:'Sufficient data',ans:`${S.q3b!=null?['10 coils only','10 and 20 coils','10, 20, 30, 40, 50 coils'][S.q3b]:'(no range chosen)'}; ${S.rep} repeat(s)`,m:r['3b Sufficient data'],max:2,fb:r['3b Sufficient data']===2?'Enough values and repeats.':'Use at least 5 values and 3 repeats.'},
+  {q:'3c',s:'iii',t:'Measuring the DV',ans:A('#q3c','(blank)'),m:null,max:1},
+  {q:'4a',s:'iv',t:'Equipment',ans:sel.join(', ')||'(none)',m:r['4a Equipment'],max:2,fb:r['4a Equipment']===2?'Perfect kit.':'Choose only the equipment you would use.'},
+  {q:'4b',s:'iv',t:'Method order',ans:S.ord.map((s,i)=>`${i+1}. ${STEPS[s]}`).join(' '),m:r['4b Method order'],max:2,fb:r['4b Method order']===2?'Logical order.':'Some steps are out of order.'},
+  {q:'4c',s:'iv',t:'Safety',ans:S.safe.map(i=>SAFE[i][0]).join(' / ')||'(none)',m:r['4c Safety'],max:2,fb:r['4c Safety']===2?'Both key precautions chosen.':'Think about heat and safe voltage.'}
+ ];
+}
+function reportHTML(items,meta){
+ const auto=items.filter(i=>i.m!=null),autoM=auto.reduce((a,i)=>a+i.m,0),autoMax=auto.reduce((a,i)=>a+i.max,0),pend=items.filter(i=>i.m==null).reduce((a,i)=>a+i.max,0);
+ const lo=conv(autoM),hi=conv(autoM+pend);
+ const strand=STRANDS.map(([k,n])=>{const it=items.filter(i=>i.s===k),g=it.filter(i=>i.m!=null).reduce((a,i)=>a+i.m,0),mx=it.reduce((a,i)=>a+i.max,0),p=it.filter(i=>i.m==null).reduce((a,i)=>a+i.max,0);
+  return `<tr><td style="padding:6px 8px;border-bottom:1px solid #e3e6ee"><b>${k}</b> ${n}</td><td style="padding:6px 8px;border-bottom:1px solid #e3e6ee;text-align:right;white-space:nowrap">${g} auto${p?` + ${p} for teacher`:''} / ${mx}</td></tr>`}).join('');
+ const rows=items.map(i=>`<tr><td style="padding:8px;border-bottom:1px solid #e3e6ee;vertical-align:top"><b>${i.q}</b><br><span style="color:#5b6477;font-size:13px">${i.t}</span></td><td style="padding:8px;border-bottom:1px solid #e3e6ee;vertical-align:top">${esc(i.ans)}${i.fb?`<div style="color:${i.m===i.max?'#178a4c':'#c2410c'};font-size:13px;font-weight:700;margin-top:4px">${i.fb}</div>`:''}</td><td style="padding:8px;border-bottom:1px solid #e3e6ee;text-align:right;white-space:nowrap;vertical-align:top;font-weight:800">${i.m==null?`– / ${i.max}<div style="font-size:12px;font-weight:600;color:#5b6477">teacher</div>`:`${i.m} / ${i.max}`}</td></tr>`).join('');
+ return `<div style="font-family:Nunito,Arial,sans-serif;color:#1b1f2a">
+ <div style="background:linear-gradient(135deg,#e5383b,#b5179e);color:#fff;padding:24px">
+  <div style="font-size:14px;font-weight:700;opacity:.9">MYP Sciences · Criterion B · Magnetism</div>
+  <div style="font-family:'Baloo 2',Arial,sans-serif;font-size:34px;font-weight:800;line-height:1.1">Mission report: ${esc(meta.name)}</div>
+  <div style="font-size:14px;margin-top:6px">Submitted ${esc(meta.when)} · Time used ${esc(meta.used)}${meta.auto?' · auto-submitted when time ran out':''}</div>
+ </div>
+ <div style="display:flex;flex-wrap:wrap;gap:12px;padding:20px 24px">
+  <div style="flex:1 1 160px;background:#f4f6fa;border-radius:16px;padding:14px"><div style="font-size:13px;color:#5b6477;font-weight:700">Auto-checked marks</div><div style="font-size:40px;font-weight:800;font-family:'Baloo 2',Arial">${autoM} <span style="font-size:20px">/ ${autoMax}</span></div></div>
+  <div style="flex:1 1 160px;background:#f4f6fa;border-radius:16px;padding:14px"><div style="font-size:13px;color:#5b6477;font-weight:700">Written answers (teacher marks)</div><div style="font-size:40px;font-weight:800;font-family:'Baloo 2',Arial">${pend} <span style="font-size:20px">marks</span></div></div>
+  <div style="flex:1 1 160px;background:#1b1f2a;color:#ffd43b;border-radius:16px;padding:14px"><div style="font-size:13px;color:#fff;font-weight:700">Provisional level</div><div style="font-size:40px;font-weight:800;font-family:'Baloo 2',Arial">${lo===hi?lo:lo+'–'+hi} <span style="font-size:20px;color:#fff">/ 8</span></div></div>
+ </div>
+ <p style="margin:0 24px 12px;font-size:14px;color:#5b6477">The final level depends on the ${pend} marks for written answers (1b, 2b, 3c), which your teacher marks using the task-specific clarifications.</p>
+ <div style="padding:0 24px"><h3 style="font-family:'Baloo 2',Arial;margin:12px 0 4px">By strand</h3><table style="width:100%;border-collapse:collapse;font-size:15px">${strand}</table>
+ <h3 style="font-family:'Baloo 2',Arial;margin:18px 0 4px">Your answers</h3><table style="width:100%;border-collapse:collapse;font-size:15px">${rows}</table></div>
+ <p style="margin:16px 24px 20px;font-size:13px;color:#5b6477">Marks → level: 1–2→1, 3–5→2, 6–7→3, 8–10→4, 11–12→5, 13–15→6, 16–17→7, 18–20→8.</p></div>`;
+}
+let last=null;
+function submit(auto){
+ const name=(S.name||'').trim();
+ if(!name&&!auto){$('#subfb').textContent='Type your agent name at the top first!';$('#sname').focus();return}
+ const items=collect(),used=1800-left;
+ const meta={name:name||'(no name)',when:new Date().toLocaleString(),used:`${Math.floor(used/60)} min ${used%60} s`,auto:!!auto};
+ S.submitted=1;S.when=meta.when;save();if(tick){clearInterval(tick);tick=null}tb.disabled=true;
+ document.body.classList.add('locked');$$('main .card:not(.submit)').forEach(c=>c.inert=true);$('#subbtn').textContent='✅︎ Submitted – view report';
+ last={items,meta,html:reportHTML(items,meta)};
+ $('#rcbody').innerHTML=last.html;$('#done').classList.add('show');$('#close').focus();
+ sendMail();
+}
+async function sendMail(){
+ const {items,meta}=last,st=$('#mailst');$('#resend').hidden=true;st.style.color='#1b1f2a';st.textContent='Sending a copy to your teacher…';
+ const auto=items.filter(i=>i.m!=null).reduce((a,i)=>a+i.m,0),pend=items.filter(i=>i.m==null).reduce((a,i)=>a+i.max,0);
+ const fd={_subject:`Magnet Mission (Crit B) – ${meta.name} – auto ${auto}/14`,_template:'table',_captcha:'false',
+  Student:meta.name,Submitted:meta.when,'Time used':meta.used,'Auto-checked marks':`${auto} / 14`,'Teacher-marked (pending)':`${pend} marks`,'Provisional level':`${conv(auto)}–${conv(auto+pend)} / 8`};
+ items.forEach(i=>fd[`${i.q} ${i.t} [${i.m==null?'teacher /'+i.max:i.m+'/'+i.max}]`]=i.ans);
+ try{const res=await fetch('https://formsubmit.co/ajax/'+TEACHER_EMAIL,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(fd)});
+  const j=await res.json().catch(()=>({}));if(!res.ok||String(j.success)==='false')throw new Error(j.message||res.status);
+  st.style.color='#178a4c';st.textContent='✅︎ A copy has been sent to your teacher.';
+ }catch(e){
+  const body=encodeURIComponent(Object.entries(fd).filter(([k])=>!k.startsWith('_')).map(([k,v])=>`${k}: ${v}`).join('\n')).slice(0,1800);
+  st.style.color='#c2410c';st.innerHTML=`Could not reach the teacher's inbox. Tap <a href="mailto:${TEACHER_EMAIL}?subject=${encodeURIComponent(fd._subject)}&body=${body}" style="color:#e5383b">email the report</a> (to ${TEACHER_EMAIL}), or download it and hand it in.`;
+  $('#resend').hidden=false}
+}
+$('#subbtn').onclick=()=>{if(S.submitted&&last){$('#done').classList.add('show');return}submit(false)};
+$('#close').onclick=()=>$('#done').classList.remove('show');
+$('#resend').onclick=sendMail;
+$('#pr').onclick=()=>{try{window.print()}catch(e){}};
+$('#dl').onclick=()=>{const fn='Magnet_Mission_Report_'+(last.meta.name.replace(/[^\p{L}\p{N}]+/gu,'_')||'student')+'.html';
+ const doc=`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Magnet Mission report</title><link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet"></head><body style="margin:0;background:#eef1f7;padding:20px"><div style="max-width:880px;margin:0 auto;background:#fff;border-radius:20px;overflow:hidden">${last.html}</div></body></html>`;
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([doc],{type:'text/html'}));a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
+if(S.submitted){document.body.classList.add('locked');$$('main .card:not(.submit)').forEach(c=>c.inert=true);tb.disabled=true;$('#subbtn').textContent='✅︎ Submitted – view report';last={items:collect(),meta:{name:S.name||'(no name)',when:S.when||'earlier',used:'–'}};last.html=reportHTML(last.items,last.meta)}
+
+$('#reset').onclick=()=>{try{localStorage.removeItem('magnetMission')}catch(e){}location.reload()};
+$('#copy').onclick=async()=>{const n=S.name||'Student';
+ const lines=[`Magnet Mission – Criterion B report: ${n}`,`Total: ${S._tot}/20  →  Level ${conv(S._tot)}/8`,'',
+ `1a: ${S.q1===1?'correct':'incorrect'}`,`1b: ${S['#q1b']||'(blank)'}`,`2a: If coils ${S['#h1']||'?'}, clips will ${S['#h2']||'?'}`,`2b: because ${S['#q2b']||'(blank)'}`,`3c: ${S['#q3c']||'(blank)'}`];
+ try{await navigator.clipboard.writeText(lines.join('\n'));$('#copied').textContent='Copied! Paste it into your markbook.'}catch(e){$('#copied').textContent='Copy was blocked. Select the report text instead.'}};
+}
+</script>
+</body>
+</html>
